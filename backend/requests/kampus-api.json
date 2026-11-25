@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Kampüs Etkinlik API",
-    "description": "Kampüs Etkinlik Yönetim Sistemi – örnek istek koleksiyonu (MongoDB). Önce 'npm run seed', sonra istekleri sırayla çalıştırın: 2. istek ilk etkinliğin id'sini {{event_id}} değişkenine kaydeder.",
+    "description": "Kampüs Etkinlik API – Sprint 9 istek koleksiyonu (MongoDB, tam CRUD). Önce 'npm run seed', sonra 'npm run dev'; istekleri sırayla ya da Run collection ile çalıştırın. 06'da eklenen kayıt 15'te silinir, seed verisi bozulmaz.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -14,27 +14,46 @@
       "key": "event_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "new_id",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
     {
-      "name": "1 - Sağlık Kontrolü (GET /health)",
-      "request": {
-        "method": "GET",
-        "url": "{{base_url}}/health",
-        "description": "Sunucunun çalışıp çalışmadığını kontrol eder. Öğrenci numarasını döndürür."
-      }
-    },
-    {
-      "name": "2 - Tüm Etkinlikler (GET /events)",
+      "name": "01 - Sağlık kontrolü (GET /health)",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"status ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health",
+        "description": "Sunucu ayakta mı; öğrenci numarası döner."
+      }
+    },
+    {
+      "name": "02 - Tüm etkinlikler (GET /events)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
               "const list = pm.response.json();",
-              "if (list.length > 0) pm.collectionVariables.set(\"event_id\", list[0].id);"
+              "pm.test(\"tarihler GG-AA-YYYY\", () => list.forEach((e) => pm.expect(e.date).to.match(/^\\d{2}-\\d{2}-\\d{4}$/)));",
+              "if (list.length > 0) pm.collectionVariables.set(\"event_id\", list[0]._id);"
             ]
           }
         }
@@ -42,35 +61,85 @@
       "request": {
         "method": "GET",
         "url": "{{base_url}}/events",
-        "description": "MongoDB'deki tüm etkinlikleri tarihe göre sıralı listeler. İlk etkinliğin id'si {{event_id}} değişkenine yazılır."
+        "description": "Tarihe göre sıralı liste. İlk kaydın _id'si {{event_id}} değişkenine yazılır."
       }
     },
     {
-      "name": "3 - Tekil Etkinlik (GET /events/:id)",
+      "name": "03 - Tek etkinlik (GET /events/:id)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"doğru kayıt\", () => pm.expect(pm.response.json()._id).to.eql(pm.collectionVariables.get(\"event_id\")));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "url": "{{base_url}}/events/{{event_id}}",
-        "description": "2. istekte kaydedilen id ile tek etkinliği döndürür (200)."
+        "description": "02'de kaydedilen id ile tek etkinlik (200)."
       }
     },
     {
-      "name": "4 - Olmayan Etkinlik 404 (GET /events/:id)",
+      "name": "04 - Olmayan id (GET /events/:id → 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"hata mesajı var\", () => pm.expect(pm.response.json().error.message).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "url": "{{base_url}}/events/000000000000000000000000",
-        "description": "Biçimi doğru ama veritabanında olmayan id; 404 ve hata mesajı döner."
+        "description": "Biçimi doğru ama veritabanında olmayan id."
       }
     },
     {
-      "name": "5 - Geçersiz id 404 (GET /events/:id)",
+      "name": "05 - Geçersiz id (GET /events/:id → 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"hata mesajı var\", () => pm.expect(pm.response.json().error.message).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "url": "{{base_url}}/events/olmayan-id",
-        "description": "ObjectId biçiminde olmayan id; sunucu çökmez, 404 ve hata mesajı döner."
+        "description": "ObjectId biçiminde olmayan id; sunucu çökmez."
       }
     },
     {
-      "name": "6 - Yeni Etkinlik Oluştur (POST /events)",
+      "name": "06 - Yeni etkinlik (POST /events → 201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+              "const e = pm.response.json();",
+              "pm.test(\"tarih 05-12-2026\", () => pm.expect(e.date).to.eql(\"05-12-2026\"));",
+              "pm.collectionVariables.set(\"new_id\", e._id);"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "url": "{{base_url}}/events",
@@ -82,13 +151,30 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Girişimcilik Zirvesi\",\n  \"category\": \"Seminer\",\n  \"date\": \"2026-12-05\",\n  \"time\": \"11:00\",\n  \"location\": \"C Blok Amfisi\",\n  \"description\": \"Genç girişimciler ve yatırımcıları bir araya getiren yıllık zirve.\",\n  \"capacity\": 150\n}"
+          "raw": "{\n  \"title\": \"Girişimcilik Zirvesi\",\n  \"category\": \"Seminer\",\n  \"date\": \"05-12-2026\",\n  \"time\": \"11:00\",\n  \"location\": \"C Blok Amfisi\",\n  \"description\": \"Genç girişimciler ve yatırımcıları bir araya getiren yıllık zirve.\",\n  \"capacity\": 150\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "description": "Tüm zorunlu alanlar gönderilir; 201 ve MongoDB'ye kaydedilen etkinlik (id, createdAt, updatedAt ile) döner."
+        "description": "Tarih GG-AA-YYYY. Oluşan kaydın _id'si {{new_id}} değişkenine yazılır; PATCH ve DELETE onu kullanır."
       }
     },
     {
-      "name": "7 - Eksik Veri ile POST 400 (POST /events)",
+      "name": "07 - Eksik veri (POST /events → 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"hata mesajı var\", () => pm.expect(pm.response.json().error.message).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "url": "{{base_url}}/events",
@@ -100,9 +186,269 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Eksik Veri Testi\"\n}"
+          "raw": "{\n  \"title\": \"Eksik Veri Testi\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
         },
-        "description": "Zorunlu alanlar eksik gönderilir; 400 ve her eksik alan için hata mesajı döner. Sunucu çalışmaya devam eder."
+        "description": "Zorunlu alanlar eksik; her alan için mesaj döner."
+      }
+    },
+    {
+      "name": "08 - Yanlış tarih biçimi (POST /events → 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"hata mesajı var\", () => pm.expect(pm.response.json().error.message).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/events",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Git Atölyesi\",\n  \"category\": \"Atölye\",\n  \"date\": \"2026-12-20\",\n  \"time\": \"10:00\",\n  \"location\": \"Lab 1\",\n  \"description\": \"Git ve GitHub'a giriş atölyesi.\",\n  \"capacity\": 20\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "\"2026-12-20\" kabul edilmez; \"20-12-2026\" gönderilmeli."
+      }
+    },
+    {
+      "name": "09 - Güncelle (PATCH /events/:id → 200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"capacity 55\", () => pm.expect(pm.response.json().capacity).to.eql(55));",
+              "pm.test(\"başlık değişmedi\", () => pm.expect(pm.response.json().title).to.eql(\"Girişimcilik Zirvesi\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/events/{{new_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"capacity\": 55\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Sadece gönderilen alan değişir; yanıtta güncel kayıt."
+      }
+    },
+    {
+      "name": "10 - Boş gövde (PATCH → 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"hata mesajı var\", () => pm.expect(pm.response.json().error.message).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/events/{{new_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "11 - Geçersiz kategori (PATCH → 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"hata mesajı var\", () => pm.expect(pm.response.json().error.message).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/events/{{new_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category\": \"Parti\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "runValidators sayesinde enum kuralı güncellemede de çalışır."
+      }
+    },
+    {
+      "name": "12 - _id değiştirme (PATCH → 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"hata mesajı var\", () => pm.expect(pm.response.json().error.message).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "url": "{{base_url}}/events/{{new_id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"_id\": \"abc\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "13 - Arama + kategori (GET /events?search=&category=)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"hepsi Atölye\", () => pm.response.json().forEach((e) => pm.expect(e.category).to.eql(\"Atölye\")));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/events?search=atölye&category=Atölye",
+        "description": "Başlıkta \"atölye\" geçen Atölye kategorisindeki etkinlikler (büyük/küçük harf fark etmez)."
+      }
+    },
+    {
+      "name": "14 - Yaklaşan etkinlikler (GET /events/upcoming)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+              "const d = (s) => { const [g, a, y] = s.split(\"-\").map(Number); return Date.UTC(y, a - 1, g); };",
+              "const n = new Date(); const today = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());",
+              "pm.test(\"geçmiş tarihli yok\", () => pm.response.json().forEach((e) => pm.expect(d(e.date)).to.be.at.least(today)));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/events/upcoming",
+        "description": "Bugün ve sonrası, en yakın önce. Seed'deki 2 geçmiş etkinlik listede yok."
+      }
+    },
+    {
+      "name": "15 - Sil (DELETE /events/:id → 204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"gövde boş\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/events/{{new_id}}",
+        "description": "06'da eklenen kayıt silinir; yanıt gövdesi boş."
+      }
+    },
+    {
+      "name": "16 - Tekrar sil (DELETE → 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"hata mesajı var\", () => pm.expect(pm.response.json().error.message).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/events/{{new_id}}"
       }
     }
   ]
