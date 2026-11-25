@@ -1,6 +1,6 @@
 # Kampüs Etkinlik API – Backend
 
-Express.js ile yazılmış REST API. Veriler **MongoDB**'de (Mongoose) tutulur: etkinlikleri listeler, detayını gösterir ve yeni etkinlik ekler. Sunucu yeniden başlasa da eklenen kayıtlar kalır.
+Express.js + MongoDB (Mongoose) ile yazılmış REST API. Sprint 9 ile **tam CRUD**: etkinlikler listelenir, aranır, filtrelenir, eklenir, güncellenir (PATCH) ve silinir (DELETE); yaklaşan etkinlikler ayrı listelenir. Kayıtlar MongoDB'de tutulduğu için sunucu yeniden başlasa da kalır.
 
 ## Kurulum
 
@@ -14,6 +14,13 @@ npm run dev            # geliştirme sunucusu (nodemon) → http://localhost:300
 npm start              # üretim sunucusu
 ```
 
+Başarılı açılış:
+
+```
+MongoDB bağlandı (Atlas): kampus-etkinlik
+Server 3000 portunda çalışıyor
+```
+
 ### Ortam değişkenleri (`.env`)
 
 | Değişken | Zorunlu | Açıklama |
@@ -24,106 +31,71 @@ npm start              # üretim sunucusu
 
 `.env` git'e gönderilmez (`.gitignore`); örneği `.env.example`'da.
 
-### Seed
-
-`npm run seed` önce `events` koleksiyonunu boşaltır, sonra `data/events.js`'teki 6 etkinliği ekler. Kaç kez çalıştırılırsa çalıştırılsın koleksiyonda **6 kayıt** olur (POST ile eklenenler de silinir).
-
-```
-MongoDB bağlandı: kampus-etkinlik
-6 kayıt silindi, 6 kayıt eklendi. Toplam: 6
-```
-
-## Veritabanı
-
-### Bağlantı (`config/db.js`)
-
-Bağlantı ayrı bir modülde; adres `process.env.MONGODB_URI`'den okunur. `server.js` önce veritabanına bağlanır, bağlantı kurulursa dinlemeye başlar; kurulamazsa hata mesajı yazıp kapanır. Seed betiği de aynı modülü kullanır.
-
-> Windows'ta Node bazen DNS sunucusu olarak sadece `127.0.0.1`'i görür ve `mongodb+srv` adresi çözülemez (`querySrv ECONNREFUSED`). Bu durumda `config/db.js` genel DNS (1.1.1.1, 8.8.8.8) kullanır.
-
-### Şema (`models/Event.js`)
-
-| Alan | Tip | Kurallar |
-|------|-----|----------|
-| `title` | String | required, trim, 3–80 karakter |
-| `category` | String | required, trim, enum: `Seminer`, `Atölye`, `Söyleşi`, `Fuar` |
-| `date` | String | required, trim, `YYYY-AA-GG` biçimi |
-| `time` | String | required, trim, `SS:DD` biçimi (00:00–23:59) |
-| `location` | String | required, trim |
-| `description` | String | required, trim, en az 10 karakter |
-| `capacity` | Number | required, 1–5000 arası tam sayı |
-| `image` | String | isteğe bağlı, trim |
-
-`timestamps: true` → her kayıtta `createdAt` ve `updatedAt` otomatik tutulur. JSON çıktısında MongoDB'nin `_id`'si `id` olarak döner, `__v` gösterilmez.
-
 ## REST Sözleşmesi
 
-| Method | Endpoint        | Açıklama                                   | Başarı | Hata |
-|--------|-----------------|--------------------------------------------|--------|------|
-| GET    | /health         | Sunucu sağlık kontrolü; öğrenci no döner   | 200    | -    |
-| GET    | /events         | Tüm etkinlikleri tarihe göre listeler      | 200    | -    |
-| GET    | /events/:id     | Belirli bir etkinliği döndürür             | 200    | 404  |
-| POST   | /events         | Yeni etkinlik oluşturur                    | 201    | 400  |
+| Method | Endpoint | Durum | Başarı | Hata |
+|--------|----------|-------|--------|------|
+| GET    | /health | çalışıyor | 200 | — |
+| GET    | /events `?search=` & `?category=` | çalışıyor | 200 | — |
+| GET    | /events/upcoming | çalışıyor | 200 · tarihe göre sıralı | — |
+| GET    | /events/:id | çalışıyor | 200 | 404 |
+| POST   | /events | çalışıyor | 201 | 400 |
+| PATCH  | /events/:id | çalışıyor | 200 · güncel kayıt | 400, 404 |
+| DELETE | /events/:id | çalışıyor | 204 · gövde yok | 404 |
 
-Tanımsız bir adres `404 { "error": "Adres bulunamadı" }`, beklenmeyen bir hata `500 { "error": "Sunucu hatası" }` döner; sunucu çalışmaya devam eder.
-
-### GET /health
-
-**Response 200**
-```json
-{
-  "status": "ok",
-  "student": "2211012053"
-}
-```
-
----
+- **Hata biçimi** her yerde aynı: `{ "error": { "message": "…" } }`. Şema hatalarında alan alan `details` de gelir.
+- **Geçersiz ya da olmayan id** her yerde 404 (`/events/yok`, `/events/000000000000000000000000`).
+- **Tarih** her yerde `GG-AA-YYYY`: `"15-10-2026"`. `"2026-10-15"` ya da `"31-02-2026"` → 400.
+- Yanıtlarda MongoDB'nin `_id`'si ve `createdAt` / `updatedAt` bulunur.
+- Tanımsız adres → 404 `Adres bulunamadı`; bozuk JSON → 400; beklenmeyen hata → 500. Sunucu çökmez.
 
 ### GET /events
 
-**Response 200** – MongoDB'deki etkinlik dizisi (tarih ve saate göre sıralı).
+```
+/events                                 → hepsi
+/events?category=Atölye                 → { category: "Atölye" }
+/events?search=atölye                   → başlıkta "atölye" geçenler (büyük/küçük harf fark etmez)
+/events?search=atölye&category=Atölye   → ikisi birden
+```
+
+Arama metnindeki `( * ? .` gibi işaretler kaçırılır; `?search=(` 500 değil boş liste döner.
+
+**Response 200**
 
 ```json
 [
   {
-    "id": "6afd4363b3479ba7de3745aa",
-    "title": "Kariyer Günleri 2026",
-    "category": "Seminer",
-    "date": "2026-10-12",
-    "time": "14:00",
-    "location": "A Blok Konferans",
+    "_id": "6b0680347ac9274dda2ce1b8",
+    "title": "Robotik Atölyesi",
+    "category": "Atölye",
+    "date": "20-10-2026",
+    "time": "10:00",
+    "location": "Lab 2",
     "description": "...",
-    "capacity": 300,
-    "image": "/afis.svg",
-    "createdAt": "2026-11-18T06:19:15.463Z",
-    "updatedAt": "2026-11-18T06:19:15.463Z"
+    "capacity": 120,
+    "createdAt": "2026-11-25T06:29:12.512Z",
+    "updatedAt": "2026-11-25T06:29:12.512Z"
   }
 ]
 ```
 
-`id` değerleri seed sırasında MongoDB tarafından üretilir; kendi id'lerinizi `GET /events` ile öğrenin.
+### GET /events/upcoming
 
----
+Bugün ve sonrasındaki etkinlikler, en yakın önce (`date: { $gte: bugün }`, `sort({ date: 1, time: 1 })`). Seed'deki 2 geçmiş tarihli etkinlik bu listede yoktur.
+
+Route `/:id`'den **önce** tanımlıdır; yoksa Express "upcoming"i bir id sanır ve 404 döner.
 
 ### GET /events/:id
 
-**Response 200** – Tek etkinlik nesnesi döner.
-
-**Response 404** – Etkinlik yoksa **veya** id geçersizse (`olmayan-id`, `event-1` gibi ObjectId biçiminde olmayan değerler veritabanına hiç sorulmaz):
-```json
-{ "error": "Etkinlik bulunamadı" }
-```
-
----
+**200** tek etkinlik · **404** `{ "error": { "message": "Etkinlik bulunamadı" } }`
 
 ### POST /events
 
-**Request Body** (JSON, `Content-Type: application/json`):
 ```json
 {
   "title": "Girişimcilik Zirvesi",
   "category": "Seminer",
-  "date": "2026-12-05",
+  "date": "05-12-2026",
   "time": "11:00",
   "location": "C Blok Amfisi",
   "description": "Genç girişimciler ve yatırımcıları bir araya getiren yıllık zirve.",
@@ -131,80 +103,133 @@ Tanımsız bir adres `404 { "error": "Adres bulunamadı" }`, beklenmeyen bir hat
 }
 ```
 
-Sadece şemadaki alanlar alınır; gövdede `_id`, `createdAt` gibi alanlar gönderilse de dikkate alınmaz.
+**201** kaydedilen etkinlik · **400** eksik/geçersiz alan:
 
-**Response 201** – MongoDB'ye kaydedilen etkinlik döner:
 ```json
 {
-  "id": "6afd439fcc090e578c67c4b0",
-  "title": "Girişimcilik Zirvesi",
-  "...": "...",
-  "createdAt": "2026-11-18T06:20:15.284Z",
-  "updatedAt": "2026-11-18T06:20:15.284Z"
-}
-```
-
-**Response 400** – Eksik veya kurala uymayan alan varsa; her alan için mesaj:
-```json
-{
-  "error": "Eksik veya geçersiz veri",
-  "details": {
-    "category": "category zorunludur",
-    "date": "date zorunludur",
-    "capacity": "capacity zorunludur"
+  "error": {
+    "message": "category zorunludur; date zorunludur",
+    "details": { "category": "category zorunludur", "date": "date zorunludur" }
   }
 }
 ```
 
-**Response 400** – Gövde bozuk JSON ise:
-```json
-{ "error": "Gövde geçerli bir JSON değil" }
+Sadece şemadaki alanlar alınır; `_id`, `createdAt` gibi alanlar gönderilse de yazılmaz.
+
+### PATCH /events/:id
+
+Sadece gönderilen alanlar değişir; yanıtta **güncel** kayıt döner (`returnDocument: "after"`). Şema kuralları güncellemede de çalışır (`runValidators: true`).
+
+| Body | Sonuç | Neden |
+|------|-------|-------|
+| `{ "capacity": 55 }` | 200 | sadece capacity değişti |
+| `{ "title": " Yeni Başlık " }` | 200 | trim → `"Yeni Başlık"` |
+| `{ "date": "25-12-2026" }` | 200 | tarih güncellendi |
+| `{ }` | 400 | gövde boş |
+| `{ "category": "Parti" }` | 400 | enum, runValidators |
+| `{ "date": "2026-12-25" }` | 400 | tarih biçimi |
+| `{ "_id": "abc" }` | 400 | `_id`, `createdAt`, `updatedAt`, `__v` değiştirilemez |
+| `{ "renk": "mavi" }` | 400 | şemada olmayan alan |
+| `/events/yok` ya da silinmiş id | 404 | Etkinlik bulunamadı |
+
+### DELETE /events/:id
+
+| İstek | Sonuç |
+|-------|-------|
+| `DELETE /events/<_id>` | 204, gövde yok |
+| Aynı istek bir daha | 404 |
+| `DELETE /events/yok` | 404 |
+| Sonra `GET /events` | 1 kayıt eksik |
+
+## Veritabanı
+
+### Bağlantı (`src/config/db.js`)
+
+Bağlantı ayrı bir modülde; adres `process.env.MONGODB_URI`'den okunur. `src/server.js` önce veritabanına bağlanır, sonra dinlemeye başlar; bağlanamazsa hata yazıp kapanır. Seed betiği de aynı modülü kullanır.
+
+> Windows'ta Node bazen DNS sunucusu olarak sadece `127.0.0.1`'i görür ve `mongodb+srv` adresi çözülemez (`querySrv ECONNREFUSED`). Bu durumda `db.js` genel DNS (1.1.1.1, 8.8.8.8) kullanır.
+
+### Şema (`src/models/event-model.js`)
+
+| Alan | Tip | Kurallar |
+|------|-----|----------|
+| `title` | String | required, trim, 3–80 karakter |
+| `category` | String | required, trim, enum: `Seminer`, `Atölye`, `Söyleşi`, `Fuar` |
+| `date` | **Date** | required; API'de `GG-AA-YYYY` (`set: parseDate`, `get: formatDate`) |
+| `time` | String | required, trim, `SS:DD` (00:00–23:59) |
+| `location` | String | required, trim |
+| `description` | String | required, trim, en az 10 karakter |
+| `capacity` | Number | required, 1–5000 arası tam sayı |
+| `image` | String | isteğe bağlı, trim |
+
+Seçenekler: `timestamps: true`, `id: false`, `toJSON: { getters: true }` (yanıtta tarih `"01-12-2026"`, `"2026-12-01T00:00:00.000Z"` değil).
+
+**Tarih neden metin değil?** `"05-11-2026"` metin olarak `"15-10-2026"`dan küçük; Kasım, Ekim'den önce sıralanırdı. Date olunca `sort` ve `$gte` tarihi tarih olarak karşılaştırır. Çeviri `src/utils/date.js`'te: `parseDate`, `formatDate`, `todayStart`.
+
+### Seed
+
+`npm run seed` önce koleksiyonu boşaltır, sonra `src/data/seed-events.js`'teki 6 etkinliği ekler; kaç kez çalışırsa çalışsın **6 kayıt** olur. Etkinliklerden 2'si geçmiş tarihlidir, böylece `/events/upcoming` ile `/events` arasındaki fark görünür.
+
+```
+MongoDB bağlandı (Atlas): kampus-etkinlik
+6 kayıt silindi, 6 kayıt eklendi. Toplam: 6
 ```
 
 ## İstek kaydı (log)
 
-`middleware/requestLogger.js` her isteği sunucu terminaline yazar: saat, method, adres, durum kodu, süre ve gönderilen JSON gövdesi.
+`src/middleware/request-logger.js` her isteği terminale yazar: saat, method, adres, durum kodu, süre ve JSON gövdesi. Adında `pass`, `şifre`, `sifre`, `token` veya `secret` geçen alanlar `***` olarak gizlenir; 500 karakterden uzun gövdeler kısaltılır.
 
 ```
-[09:46:48] GET /events 200 243ms
-[09:46:48] GET /events/olmayan-id 404 1ms
-[09:46:48] POST /events 400 37ms {"title":"Eksik Veri Testi"}
-[09:46:48] POST /events 400 5ms {"title":"Şifre testi","password":"***"}
+[09:46:48] PATCH /events/6b0680347ac9274dda2ce1c0 200 145ms {"capacity":55}
+[09:46:48] DELETE /events/6b0680347ac9274dda2ce1c0 204 116ms
 ```
 
-- Adında `pass`, `şifre`, `sifre`, `token` veya `secret` geçen alanlar `***` olarak gizlenir.
-- 500 karakterden uzun gövdeler kısaltılır.
-- Bozuk JSON gönderilirse gövde okunamadığı için sadece satır yazılır (`POST /events 400`).
+## Test (Postman / Newman)
 
-## İstek koleksiyonu
+Backend açıkken (`npm run seed`, sonra `npm run dev`):
 
-`requests/kampus-api.json` (Postman / Thunder Client) 7 istek içerir: health, liste, tekil, olmayan id (404), geçersiz id (404), POST 201, eksik veri POST 400. Liste isteği ilk etkinliğin id'sini `{{event_id}}` değişkenine kaydeder; tekil istek bunu kullanır.
+```bash
+newman run https://webdersi.vercel.app/test.json   # dersin testleri: 18 istek, 45 test
+newman run requests/kampus-api.json                # bu projenin koleksiyonu: 16 istek, 33 test
+```
+
+| Dosya | İçerik |
+|-------|--------|
+| `requests/kampus-api.json` | Kendi koleksiyonumuz (Postman v2.1). 02 ilk kaydın `_id`'sini, 06 yeni kaydın `_id`'sini kaydeder; PATCH ve DELETE yeni kayıtla çalışır, seed verisi bozulmaz. |
+| `requests/run-results.json` | Dersin koleksiyonunun Newman sonucu: **18 istek, 45 test, 0 hata**. |
+
+Newman yüklü değilse: `npm i -g newman` (hangi klasörde çalıştırıldığı fark etmez).
 
 ## Proje Yapısı
 
 ```
 backend/
-├── config/
-│   └── db.js                 # MongoDB bağlantısı (MONGODB_URI .env'den)
-├── controllers/
-│   ├── eventsController.js   # /events iş mantığı (Mongoose sorguları)
-│   └── healthController.js   # /health iş mantığı
-├── data/
-│   └── events.js             # Seed verisi (6 etkinlik)
-├── middleware/
-│   └── requestLogger.js      # Her isteği terminale yazar (şifreler gizli)
-├── models/
-│   └── Event.js              # Etkinlik şeması (required, trim, enum, min/max, timestamps)
-├── routes/
-│   ├── events.js             # /events rotaları
-│   └── health.js             # /health rotası
-├── scripts/
-│   └── seed.js               # npm run seed: koleksiyonu boşaltıp 6 kayıt ekler
+├── src/
+│   ├── app.js                       # Express uygulaması: middleware, route'lar, hata yakalayıcı
+│   ├── server.js                    # Giriş noktası: önce MongoDB, sonra dinleme
+│   ├── seed.js                      # npm run seed: koleksiyonu boşaltıp 6 kayıt ekler
+│   ├── config/
+│   │   └── db.js                    # MongoDB bağlantısı (MONGODB_URI .env'den)
+│   ├── controllers/
+│   │   ├── event-controller.js      # getEvents, getUpcomingEvents, getEventById,
+│   │   │                            # createEvent, updateEvent, deleteEvent
+│   │   └── health-controller.js     # /health
+│   ├── data/
+│   │   └── seed-events.js           # Seed verisi (6 etkinlik, 2'si geçmiş tarihli)
+│   ├── middleware/
+│   │   └── request-logger.js        # Her isteği terminale yazar (şifreler gizli)
+│   ├── models/
+│   │   └── event-model.js           # Etkinlik şeması
+│   ├── routes/
+│   │   ├── event-routes.js          # /events rotaları (/upcoming, /:id'den önce)
+│   │   └── health-routes.js         # /health rotası
+│   └── utils/
+│       └── date.js                  # parseDate, formatDate, todayStart
 ├── requests/
-│   └── kampus-api.json       # REST istek koleksiyonu
-├── .env.example              # Örnek ortam değişkenleri (PORT, MONGODB_URI, MONGODB_DB)
-├── .gitignore
-├── package.json
-├── README.md
-└── server.js                 # Uygulama giriş noktası: önce DB, sonra dinleme
+│   ├── kampus-api.json              # Postman koleksiyonu (16 istek, testli)
+│   └── run-results.json             # Newman sonucu (18 istek, 45 test, 0 hata)
+├── .env.example                     # PORT, MONGODB_URI, MONGODB_DB
+├── .gitignore                       # node_modules, .env
+├── package.json                     # "type": "module"; npm run dev / start / seed
+└── README.md
 ```
