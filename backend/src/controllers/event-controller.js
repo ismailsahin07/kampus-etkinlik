@@ -36,10 +36,22 @@ function sendInvalidData(err, res) {
   return false;
 }
 
-// GET /events - tüm etkinlikler, tarihe göre sıralı
-export const getAllEvents = async (req, res, next) => {
+// GET /events - etkinlikler, tarihe göre sıralı
+//   ?search=atölye   → başlıkta geçenler (büyük/küçük harf fark etmez)
+//   ?category=Atölye → sadece o kategori; ikisi birlikte de kullanılabilir
+export const getEvents = async (req, res, next) => {
   try {
-    const events = await Event.find().sort({ date: 1, time: 1 });
+    const { category, search } = req.query;
+    const filter = {};
+    // ?search=a&search=b gibi dizi gelirse yok sayılır (string değil)
+    if (typeof category === "string" && category.trim()) filter.category = category.trim();
+    if (typeof search === "string" && search.trim()) {
+      // ( * ? gibi işaretler regex'i bozmasın (yoksa ?search=( → 500)
+      const safe = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.title = { $regex: safe, $options: "i" };
+    }
+
+    const events = await Event.find(filter).sort({ date: 1, time: 1 });
     res.status(200).json(events);
   } catch (err) {
     next(err);
