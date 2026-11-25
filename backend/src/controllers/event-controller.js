@@ -108,3 +108,16 @@ export const updateEvent = async (req, res, next) => {
     if (!sendInvalidData(err, res)) next(err);
   }
 };
+
+// DELETE /events/:id - silindi: 204, gövde yok; olmayan ya da zaten silinmiş id → 404
+export const deleteEvent = async (req, res, next) => {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) return notFound(res);
+
+    const event = await Event.findByIdAndDelete(req.params.id);
+    if (!event) return notFound(res); // ikinci silme de buraya düşer
+    res.status(204).end(); // 204'ün gövdesi olmaz: res.json() yazılmaz
+  } catch (err) {
+    next(err);
+  }
+};
