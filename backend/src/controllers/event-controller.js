@@ -4,9 +4,36 @@
 import mongoose from "mongoose";
 import Event from "../models/event-model.js";
 
+// PATCH ile değiştirilebilen alanlar; diğerleri 400 döner.
+const EDITABLE_FIELDS = ["title", "category", "date", "time", "location", "description", "capacity", "image"];
+const PROTECTED_FIELDS = ["_id", "createdAt", "updatedAt", "__v"];
+
 // Hata biçimi her yerde aynı: { "error": { "message": "…" } }
 function notFound(res) {
   return res.status(404).json({ error: { message: "Etkinlik bulunamadı" } });
+}
+
+function badRequest(res, message, details) {
+  return res.status(400).json({ error: details ? { message, details } : { message } });
+}
+
+// Şema kuralına uymayan (ValidationError) ya da tipi yanlış (CastError) veri → 400.
+// Başka bir hataysa false döner; çağıran onu next(err) ile 500'e verir.
+function sendInvalidData(err, res) {
+  if (err instanceof mongoose.Error.ValidationError) {
+    // Her hatalı alan için Türkçe mesaj: { title: "title zorunludur", ... }
+    const details = Object.fromEntries(
+      Object.entries(err.errors).map(([field, e]) => [field, e.message]),
+    );
+    badRequest(res, Object.values(details).join("; "), details);
+    return true;
+  }
+  if (err instanceof mongoose.Error.CastError) {
+    // PATCH'te yanlış tarih/sayı burada yakalanır (create'te ValidationError içinde gelir).
+    badRequest(res, err.message, { [err.path]: err.message });
+    return true;
+  }
+  return false;
 }
 
 // GET /events - tüm etkinlikler, tarihe göre sıralı
@@ -51,15 +78,33 @@ export const createEvent = async (req, res, next) => {
     });
     res.status(201).json(event);
   } catch (err) {
-    if (err instanceof mongoose.Error.ValidationError) {
-      // Her hatalı alan için Türkçe mesaj: { title: "title zorunludur", ... }
-      const details = Object.fromEntries(
-        Object.entries(err.errors).map(([field, e]) => [field, e.message]),
-      );
-      return res.status(400).json({
-        error: { message: Object.values(details).join("; "), details },
-      });
-    }
-    next(err);
+    if (!sendInvalidData(err, res)) next(err);
+  }
+};
+
+// PATCH /events/:id - sadece gönderilen alanlar değişir; güncel kayıt döner
+export const updateEvent = async (req, res, next) => {
+  try {
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) return notFound(res);
+
+    const body = req.body ?? {};
+    const fields = Array.isArray(body) ? [] : Object.keys(body);
+    if (fields.length === 0) return badRequest(res, "Gövde boş: değiştirilecek en az bir alan gönderin");
+
+    const locked = fields.filter((k) => PROTECTED_FIELDS.includes(k));
+    if (locked.length > 0) return badRequest(res, `${locked.join(", ")} değiştirilemez`);
+
+    // "$set" gibi işleçler ya da şemada olmayan alanlar sessizce yok sayılmasın.
+    const unknown = fields.filter((k) => !EDITABLE_FIELDS.includes(k));
+    if (unknown.length > 0) return badRequest(res, `Bilinmeyen alan: ${unknown.join(", ")}`);
+
+    const event = await Event.findByIdAndUpdate(req.params.id, body, {
+      returnDocument: "after", // yoksa yanıtta eski hâli döner
+      runValidators: true, // yoksa enum, min/max gibi kurallar güncellemede çalışmaz
+    });
+    if (!event) return notFound(res);
+    res.status(200).json(event);
+  } catch (err) {
+    if (!sendInvalidData(err, res)) next(err);
   }
 };
