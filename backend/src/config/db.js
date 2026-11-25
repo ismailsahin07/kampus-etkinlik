@@ -1,6 +1,6 @@
 // MongoDB bağlantısı tek yerde: server.js ve seed betiği bunu kullanır.
-const dns = require("node:dns");
-const mongoose = require("mongoose");
+import dns from "node:dns";
+import mongoose from "mongoose";
 
 // Windows'ta Node bazen DNS sunucusu olarak sadece 127.0.0.1'i görür ve Atlas'ın
 // mongodb+srv adresi çözülemez (querySrv ECONNREFUSED). O durumda genel DNS kullanılır.
@@ -9,7 +9,7 @@ if (dns.getServers().every((server) => loopback.includes(server))) {
   dns.setServers(["1.1.1.1", "8.8.8.8"]);
 }
 
-async function connectDB() {
+export default async function connectDB() {
   const uri = process.env.MONGODB_URI;
   if (!uri) {
     throw new Error("MONGODB_URI tanımlı değil (.env dosyasını kontrol edin)");
@@ -22,5 +22,3 @@ async function connectDB() {
   });
   console.log(`MongoDB bağlandı: ${mongoose.connection.name}`);
 }
-
-module.exports = connectDB;

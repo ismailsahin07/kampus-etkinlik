@@ -1,7 +1,7 @@
-// models/Event.js - etkinlik şeması: alanlar, kurallar ve JSON çıktısı
-const mongoose = require("mongoose");
+// models/event-model.js - etkinlik şeması: alanlar, kurallar ve JSON çıktısı
+import mongoose from "mongoose";
 
-const CATEGORIES = ["Seminer", "Atölye", "Söyleşi", "Fuar"];
+export const CATEGORIES = ["Seminer", "Atölye", "Söyleşi", "Fuar"];
 
 const eventSchema = new mongoose.Schema(
   {
@@ -72,5 +72,4 @@ const eventSchema = new mongoose.Schema(
   },
 );
 
-module.exports = mongoose.model("Event", eventSchema);
-module.exports.CATEGORIES = CATEGORIES;
+export default mongoose.model("Event", eventSchema);

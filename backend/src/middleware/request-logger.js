@@ -22,7 +22,7 @@ function formatBody(body) {
   return text.length > MAX_BODY_LENGTH ? `${text.slice(0, MAX_BODY_LENGTH)}…` : text;
 }
 
-function requestLogger(req, res, next) {
+export default function requestLogger(req, res, next) {
   const start = Date.now();
 
   // Yanıt gönderildikten sonra yazılır: durum kodu ve ayrıştırılmış gövde o zaman belli.
@@ -35,5 +35,3 @@ function requestLogger(req, res, next) {
 
   next();
 }
-
-module.exports = requestLogger;

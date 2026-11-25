@@ -1,13 +1,13 @@
 // /events iş mantığı: veriler MongoDB'den okunur ve oraya yazılır.
 // Express 4 async hataları kendisi yakalamaz; her fonksiyon hatayı next(err) ile
-// server.js'teki hata yakalayıcıya verir, sunucu çökmez.
-const mongoose = require("mongoose");
-const Event = require("../models/Event");
+// app.js'teki hata yakalayıcıya verir, sunucu çökmez.
+import mongoose from "mongoose";
+import Event from "../models/event-model.js";
 
 const notFound = (res) => res.status(404).json({ error: "Etkinlik bulunamadı" });
 
 // GET /events - tüm etkinlikler, tarihe göre sıralı
-const getAllEvents = async (req, res, next) => {
+export const getAllEvents = async (req, res, next) => {
   try {
     const events = await Event.find().sort({ date: 1, time: 1 });
     res.status(200).json(events);
@@ -17,7 +17,7 @@ const getAllEvents = async (req, res, next) => {
 };
 
 // GET /events/:id - tek etkinlik; olmayan veya geçersiz id → 404
-const getEventById = async (req, res, next) => {
+export const getEventById = async (req, res, next) => {
   try {
     // "olmayan-id" gibi ObjectId biçiminde olmayan bir değer veritabanına hiç sorulmaz.
     if (!mongoose.isObjectIdOrHexString(req.params.id)) return notFound(res);
@@ -31,7 +31,7 @@ const getEventById = async (req, res, next) => {
 };
 
 // POST /events - yeni etkinlik; eksik/geçersiz alan → 400
-const createEvent = async (req, res, next) => {
+export const createEvent = async (req, res, next) => {
   try {
     // Sadece bilinen alanlar alınır: _id, createdAt gibi alanlar dışarıdan yazılamaz.
     const { title, category, date, time, location, description, capacity, image } =
@@ -61,5 +61,3 @@ const createEvent = async (req, res, next) => {
     next(err);
   }
 };
-
-module.exports = { getAllEvents, getEventById, createEvent };

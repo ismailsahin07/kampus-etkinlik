@@ -1,5 +1,5 @@
-// data/events.js - 6 kampüs etkinliği (npm run seed bunları MongoDB'ye yükler)
-const events = [
+// data/seed-events.js - 6 kampüs etkinliği (npm run seed bunları MongoDB'ye yükler)
+export const seedEvents = [
   {
     id: "event-1",
     title: "Kariyer Günleri 2026",
@@ -68,5 +68,3 @@ const events = [
     capacity: 500,
   },
 ];
-
-module.exports = events;

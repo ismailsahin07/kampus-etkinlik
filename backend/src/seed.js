@@ -1,19 +1,18 @@
-// npm run seed - data/events.js'teki 6 etkinliği MongoDB'ye yükler.
+// npm run seed - data/seed-events.js'teki 6 etkinliği MongoDB'ye yükler.
 // Önce koleksiyon boşaltılır, sonra eklenir: kaç kez çalışırsa çalışsın 6 kayıt kalır.
-const path = require("path");
-require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+import "dotenv/config";
 
-const mongoose = require("mongoose");
-const connectDB = require("../config/db");
-const Event = require("../models/Event");
-const events = require("../data/events");
+import mongoose from "mongoose";
+import connectDB from "./config/db.js";
+import Event from "./models/event-model.js";
+import { seedEvents } from "./data/seed-events.js";
 
 async function seed() {
   await connectDB();
 
   const { deletedCount } = await Event.deleteMany({});
   // "event-1" gibi eski id'ler atılır; MongoDB her kayda kendi _id'sini verir.
-  const docs = await Event.insertMany(events.map(({ id, ...rest }) => rest));
+  const docs = await Event.insertMany(seedEvents.map(({ id, ...rest }) => rest));
 
   const total = await Event.countDocuments();
   console.log(`${deletedCount} kayıt silindi, ${docs.length} kayıt eklendi. Toplam: ${total}`);
