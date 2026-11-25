@@ -3,6 +3,7 @@
 // app.js'teki hata yakalayıcıya verir, sunucu çökmez.
 import mongoose from "mongoose";
 import Event from "../models/event-model.js";
+import { todayStart } from "../utils/date.js";
 
 // PATCH ile değiştirilebilen alanlar; diğerleri 400 döner.
 const EDITABLE_FIELDS = ["title", "category", "date", "time", "location", "description", "capacity", "image"];
@@ -52,6 +53,17 @@ export const getEvents = async (req, res, next) => {
     }
 
     const events = await Event.find(filter).sort({ date: 1, time: 1 });
+    res.status(200).json(events);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /events/upcoming - bugün ve sonrası, en yakın önce
+// date veritabanında Date olduğu için $gte ve sort tarihi tarih olarak karşılaştırır.
+export const getUpcomingEvents = async (req, res, next) => {
+  try {
+    const events = await Event.find({ date: { $gte: todayStart() } }).sort({ date: 1, time: 1 });
     res.status(200).json(events);
   } catch (err) {
     next(err);
