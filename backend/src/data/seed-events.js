@@ -4,7 +4,7 @@ export const seedEvents = [
     id: "event-1",
     title: "Kariyer Günleri 2026",
     category: "Seminer",
-    date: "2026-10-12",
+    date: "12-10-2026",
     time: "14:00",
     location: "A Blok Konferans",
     description:
@@ -16,7 +16,7 @@ export const seedEvents = [
     id: "event-2",
     title: "Robotik Atölyesi",
     category: "Atölye",
-    date: "2026-10-20",
+    date: "20-10-2026",
     time: "10:00",
     location: "Lab 2",
     description:
@@ -27,7 +27,7 @@ export const seedEvents = [
     id: "event-3",
     title: "Siber Güvenlik Söyleşisi",
     category: "Söyleşi",
-    date: "2026-10-27",
+    date: "27-10-2026",
     time: "13:00",
     location: "B Blok",
     description:
@@ -38,7 +38,7 @@ export const seedEvents = [
     id: "event-4",
     title: "Yapay Zeka ve Gelecek",
     category: "Seminer",
-    date: "2026-11-03",
+    date: "03-11-2026",
     time: "15:00",
     location: "A Blok Konferans",
     description:
@@ -49,7 +49,7 @@ export const seedEvents = [
     id: "event-5",
     title: "Web Geliştirme Atölyesi",
     category: "Atölye",
-    date: "2026-11-10",
+    date: "10-11-2026",
     time: "09:00",
     location: "Bilgisayar Lab 1",
     description:
@@ -60,7 +60,7 @@ export const seedEvents = [
     id: "event-6",
     title: "Kampüs Bahar Fuarı",
     category: "Fuar",
-    date: "2026-11-17",
+    date: "17-11-2026",
     time: "10:00",
     location: "Merkez Kampüs",
     description:

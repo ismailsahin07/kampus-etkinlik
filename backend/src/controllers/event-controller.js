@@ -54,10 +54,7 @@ export const createEvent = async (req, res, next) => {
     if (err instanceof mongoose.Error.ValidationError) {
       // Her hatalı alan için Türkçe mesaj: { title: "title zorunludur", ... }
       const details = Object.fromEntries(
-        Object.entries(err.errors).map(([field, e]) => [
-          field,
-          e.name === "CastError" ? `${field} geçersiz bir değer` : e.message,
-        ]),
+        Object.entries(err.errors).map(([field, e]) => [field, e.message]),
       );
       return res.status(400).json({
         error: { message: Object.values(details).join("; "), details },

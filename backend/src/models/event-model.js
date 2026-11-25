@@ -1,5 +1,6 @@
 // models/event-model.js - etkinlik şeması: alanlar, kurallar ve JSON çıktısı
 import mongoose from "mongoose";
+import { formatDate, parseDate } from "../utils/date.js";
 
 export const CATEGORIES = ["Seminer", "Atölye", "Söyleşi", "Fuar"];
 
@@ -22,10 +23,11 @@ const eventSchema = new mongoose.Schema(
       },
     },
     date: {
-      type: String, // "YYYY-AA-GG" (frontend ile aynı biçim)
+      type: Date, // veritabanında gerçek tarih; API'de "GG-AA-YYYY"
       required: [true, "date zorunludur"],
-      trim: true,
-      match: [/^\d{4}-\d{2}-\d{2}$/, "date YYYY-AA-GG biçiminde olmalı"],
+      set: parseDate, // "15-10-2026" → Date
+      get: formatDate, // Date → "15-10-2026"
+      cast: "date GG-AA-YYYY biçiminde geçerli bir tarih olmalı (ör. 20-12-2026)",
     },
     time: {
       type: String, // "SS:DD"
@@ -47,6 +49,7 @@ const eventSchema = new mongoose.Schema(
     capacity: {
       type: Number,
       required: [true, "capacity zorunludur"],
+      cast: "capacity sayı olmalı",
       min: [1, "capacity en az 1 olmalı"],
       max: [5000, "capacity en fazla 5000 olabilir"],
       validate: {
@@ -62,7 +65,7 @@ const eventSchema = new mongoose.Schema(
   {
     timestamps: true, // createdAt ve updatedAt otomatik
     id: false, // yanıtta MongoDB'nin _id'si kalır, ayrıca "id" kopyası eklenmez
-    toJSON: { versionKey: false },
+    toJSON: { getters: true, versionKey: false }, // date yanıtta "GG-AA-YYYY"
   },
 );
 
