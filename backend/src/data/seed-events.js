@@ -1,4 +1,5 @@
 // data/seed-events.js - 6 kampüs etkinliği (npm run seed bunları MongoDB'ye yükler)
+// İlk ikisi geçmiş tarihli: /events/upcoming ile /events arasındaki fark görünsün.
 export const seedEvents = [
   {
     id: "event-1",
@@ -27,7 +28,7 @@ export const seedEvents = [
     id: "event-3",
     title: "Siber Güvenlik Söyleşisi",
     category: "Söyleşi",
-    date: "27-10-2026",
+    date: "03-12-2026",
     time: "13:00",
     location: "B Blok",
     description:
@@ -38,7 +39,7 @@ export const seedEvents = [
     id: "event-4",
     title: "Yapay Zeka ve Gelecek",
     category: "Seminer",
-    date: "03-11-2026",
+    date: "10-12-2026",
     time: "15:00",
     location: "A Blok Konferans",
     description:
@@ -49,7 +50,7 @@ export const seedEvents = [
     id: "event-5",
     title: "Web Geliştirme Atölyesi",
     category: "Atölye",
-    date: "10-11-2026",
+    date: "17-12-2026",
     time: "09:00",
     location: "Bilgisayar Lab 1",
     description:
@@ -60,7 +61,7 @@ export const seedEvents = [
     id: "event-6",
     title: "Kampüs Bahar Fuarı",
     category: "Fuar",
-    date: "17-11-2026",
+    date: "15-04-2027",
     time: "10:00",
     location: "Merkez Kampüs",
     description:
