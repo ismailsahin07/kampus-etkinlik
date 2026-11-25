@@ -20,5 +20,6 @@ export default async function connectDB() {
   await mongoose.connect(uri, {
     dbName: process.env.MONGODB_DB || "kampus-etkinlik",
   });
-  console.log(`MongoDB bağlandı: ${mongoose.connection.name}`);
+  const where = uri.includes(".mongodb.net") ? "Atlas" : "yerel";
+  console.log(`MongoDB bağlandı (${where}): ${mongoose.connection.name}`);
 }

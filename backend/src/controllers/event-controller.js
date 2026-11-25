@@ -4,7 +4,10 @@
 import mongoose from "mongoose";
 import Event from "../models/event-model.js";
 
-const notFound = (res) => res.status(404).json({ error: "Etkinlik bulunamadı" });
+// Hata biçimi her yerde aynı: { "error": { "message": "…" } }
+function notFound(res) {
+  return res.status(404).json({ error: { message: "Etkinlik bulunamadı" } });
+}
 
 // GET /events - tüm etkinlikler, tarihe göre sıralı
 export const getAllEvents = async (req, res, next) => {
@@ -56,7 +59,9 @@ export const createEvent = async (req, res, next) => {
           e.name === "CastError" ? `${field} geçersiz bir değer` : e.message,
         ]),
       );
-      return res.status(400).json({ error: "Eksik veya geçersiz veri", details });
+      return res.status(400).json({
+        error: { message: Object.values(details).join("; "), details },
+      });
     }
     next(err);
   }

@@ -16,16 +16,16 @@ app.use("/events", eventsRouter);
 
 // Tanımsız adres → JSON 404
 app.use((req, res) => {
-  res.status(404).json({ error: "Adres bulunamadı" });
+  res.status(404).json({ error: { message: "Adres bulunamadı" } });
 });
 
 // Hata yakalayıcı: bozuk JSON 400, beklenmeyen hata 500; sunucu çalışmaya devam eder.
 app.use((err, req, res, next) => {
   if (err.type === "entity.parse.failed") {
-    return res.status(400).json({ error: "Gövde geçerli bir JSON değil" });
+    return res.status(400).json({ error: { message: "Gövde geçerli bir JSON değil" } });
   }
   console.error(err);
-  res.status(500).json({ error: "Sunucu hatası" });
+  res.status(500).json({ error: { message: "Sunucu hatası" } });
 });
 
 export default app;

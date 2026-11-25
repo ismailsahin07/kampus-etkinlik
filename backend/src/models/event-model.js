@@ -61,14 +61,8 @@ const eventSchema = new mongoose.Schema(
   },
   {
     timestamps: true, // createdAt ve updatedAt otomatik
-    toJSON: {
-      versionKey: false,
-      // API önceki sürümdeki gibi "id" döndürsün: _id → id (en başta)
-      transform(doc, ret) {
-        const { _id, ...rest } = ret;
-        return { id: _id.toString(), ...rest };
-      },
-    },
+    id: false, // yanıtta MongoDB'nin _id'si kalır, ayrıca "id" kopyası eklenmez
+    toJSON: { versionKey: false },
   },
 );
 
