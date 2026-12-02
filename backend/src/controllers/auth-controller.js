@@ -78,3 +78,15 @@ export async function login(req, res, next) {
     next(err);
   }
 }
+
+// GET /auth/me - token'ın sahibi; auth middleware'i req.user.id'yi doldurmuştur
+export async function me(req, res, next) {
+  try {
+    const user = await User.findById(req.user.id);
+    // Token geçerli ama kullanıcı silinmiş olabilir
+    if (!user) return sendError(res, 401, "Kullanıcı bulunamadı, yeniden giriş yapın");
+    res.status(200).json(user);
+  } catch (err) {
+    next(err);
+  }
+}

@@ -3,6 +3,7 @@
 import express from "express";
 
 import requestLogger from "./middleware/request-logger.js";
+import authRouter from "./routes/auth-routes.js";
 import healthRouter from "./routes/health-routes.js";
 import eventsRouter from "./routes/event-routes.js";
 
@@ -12,6 +13,7 @@ app.use(requestLogger);
 app.use(express.json());
 
 app.use("/health", healthRouter);
+app.use("/auth", authRouter);
 app.use("/events", eventsRouter);
 
 // Tanımsız adres → JSON 404
