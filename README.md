@@ -18,24 +18,29 @@ Bu proje, Web Tabanlı Programlama dersi kapsamında geliştirilen çok adımlı
 kampus-etkinlik/
 ├── .gitignore
 ├── README.md
-├── backend/                  # Sprint 7–9: Express REST API + MongoDB (Mongoose), tam CRUD
-│   ├── README.md             # Kurulum, şema ve REST sözleşmesi
+├── backend/                  # Sprint 7–10: Express REST API + MongoDB, tam CRUD, kayıt/giriş/JWT
+│   ├── README.md             # Kurulum, şema, REST ve auth sözleşmesi
 │   ├── package.json          # "type": "module"; npm run dev / start / seed
-│   ├── .env.example          # PORT, MONGODB_URI, MONGODB_DB
+│   ├── .env.example          # PORT, MONGODB_URI, MONGODB_DB, JWT_SECRET, JWT_EXPIRES_IN
 │   ├── src/
 │   │   ├── app.js            # Express uygulaması: middleware, route'lar, hata yakalayıcı
-│   │   ├── server.js         # Önce MongoDB'ye bağlanır, sonra dinler
-│   │   ├── seed.js           # npm run seed: 6 kaydı yükler (2'si geçmiş tarihli)
+│   │   ├── server.js         # JWT_SECRET yoksa durur; önce MongoDB'ye bağlanır, sonra dinler
+│   │   ├── seed.js           # npm run seed: seed kullanıcısı + ona ait 6 etkinlik
 │   │   ├── config/db.js      # MongoDB bağlantı modülü
-│   │   ├── models/event-model.js        # Etkinlik şeması (tarih Date, API'de GG-AA-YYYY)
-│   │   ├── controllers/event-controller.js  # Liste, arama, upcoming, tek, POST, PATCH, DELETE
-│   │   ├── routes/event-routes.js       # /events rotaları (/upcoming, /:id'den önce)
+│   │   ├── models/event-model.js        # Etkinlik şeması (tarih Date, API'de GG-AA-YYYY; owner → User)
+│   │   ├── models/user-model.js         # Kullanıcı şeması (bcrypt passwordHash, yanıtta yok)
+│   │   ├── controllers/auth-controller.js   # register, login (JWT), me
+│   │   ├── controllers/event-controller.js  # Liste, arama, upcoming, tek, POST, PATCH, DELETE (sahiplik)
+│   │   ├── routes/auth-routes.js        # /auth/register, /auth/login, /auth/me
+│   │   ├── routes/event-routes.js       # /events rotaları; POST/PATCH/DELETE token ister
+│   │   ├── middleware/auth.js           # Bearer token doğrulama → req.user.id, değilse 401
 │   │   ├── middleware/request-logger.js # Her isteği terminale yazar
 │   │   ├── utils/date.js     # parseDate, formatDate, todayStart
 │   │   └── data/seed-events.js          # Seed verisi (6 etkinlik)
 │   └── requests/
-│       ├── kampus-api.json   # Postman koleksiyonu (16 istek, testli)
-│       └── run-results.json  # Newman sonucu: 18 istek, 45 test, 0 hata
+│       ├── kampus-api.json   # Sprint 10 Postman koleksiyonu (30 istek, testli)
+│       ├── run-results-sprint10.json  # Newman sonucu: 30 istek, 92 test, 0 hata
+│       └── run-results.json  # Sprint 9 Newman sonucu: 18 istek, 45 test, 0 hata
 ├── frontend/                 # Sprint 4–6: React + TypeScript + Vite (canlı sürüm)
 │   ├── README.md             # React sürümünün ayrıntılı açıklaması
 │   ├── vercel.json           # SPA yönlendirmesi (/admin gibi adresler yenilenince 404 vermez)
