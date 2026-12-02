@@ -61,6 +61,12 @@ const eventSchema = new mongoose.Schema(
       type: String, // afiş isteğe bağlı
       trim: true,
     },
+    // Etkinliği oluşturan kullanıcı. Body'den değil, token'dan gelir (event-controller).
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "owner zorunludur"],
+    },
   },
   {
     timestamps: true, // createdAt ve updatedAt otomatik

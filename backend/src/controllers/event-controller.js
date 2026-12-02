@@ -7,7 +7,8 @@ import { todayStart } from "../utils/date.js";
 
 // PATCH ile değiştirilebilen alanlar; diğerleri 400 döner.
 const EDITABLE_FIELDS = ["title", "category", "date", "time", "location", "description", "capacity", "image"];
-const PROTECTED_FIELDS = ["_id", "createdAt", "updatedAt", "__v"];
+// owner da değiştirilemez: etkinlik başkasının üzerine geçirilemesin.
+const PROTECTED_FIELDS = ["_id", "owner", "createdAt", "updatedAt", "__v"];
 
 // Hata biçimi her yerde aynı: { "error": { "message": "…" } }
 function notFound(res) {
@@ -88,6 +89,7 @@ export const getEventById = async (req, res, next) => {
 export const createEvent = async (req, res, next) => {
   try {
     // Sadece bilinen alanlar alınır: _id, createdAt gibi alanlar dışarıdan yazılamaz.
+    // Body'de "owner" olsa bile alınmaz; owner aşağıda token'dan gelir.
     const { title, category, date, time, location, description, capacity, image } =
       req.body ?? {};
     const event = await Event.create({
@@ -99,6 +101,7 @@ export const createEvent = async (req, res, next) => {
       description,
       capacity,
       image,
+      owner: req.user.id, // auth middleware'inin imzalı token'dan çıkardığı kullanıcı
     });
     res.status(201).json(event);
   } catch (err) {
