@@ -15,6 +15,14 @@ function notFound(res) {
   return res.status(404).json({ error: { message: "Etkinlik bulunamadı" } });
 }
 
+// 403: "Seni tanıyorum (token geçerli) ama bu etkinlik senin değil."
+function forbidden(res) {
+  return res.status(403).json({ error: { message: "Bu etkinlik size ait değil; sadece sahibi değiştirebilir" } });
+}
+
+// owner bir ObjectId, req.user.id bir metin: === ile karşılaştırılırsa sahibi bile 403 alır.
+const isOwner = (event, userId) => event.owner.toString() === userId;
+
 function badRequest(res, message, details) {
   return res.status(400).json({ error: details ? { message, details } : { message } });
 }
@@ -109,10 +117,16 @@ export const createEvent = async (req, res, next) => {
   }
 };
 
-// PATCH /events/:id - sadece gönderilen alanlar değişir; güncel kayıt döner
+// PATCH /events/:id - sadece sahibi; sadece gönderilen alanlar değişir, güncel kayıt döner
+// Sıra: bul → yoksa 404 → sahibi değilse 403 → gövdeyi kontrol et → kaydet.
+// Önce değiştirip sonra "kimin?" diye bakılırsa iş işten geçmiş olur.
 export const updateEvent = async (req, res, next) => {
   try {
     if (!mongoose.isObjectIdOrHexString(req.params.id)) return notFound(res);
+
+    const event = await Event.findById(req.params.id);
+    if (!event) return notFound(res); // olmayan şey için "yetkin yok" denmez: önce 404
+    if (!isOwner(event, req.user.id)) return forbidden(res);
 
     const body = req.body ?? {};
     const fields = Array.isArray(body) ? [] : Object.keys(body);
@@ -125,24 +139,27 @@ export const updateEvent = async (req, res, next) => {
     const unknown = fields.filter((k) => !EDITABLE_FIELDS.includes(k));
     if (unknown.length > 0) return badRequest(res, `Bilinmeyen alan: ${unknown.join(", ")}`);
 
-    const event = await Event.findByIdAndUpdate(req.params.id, body, {
-      returnDocument: "after", // yoksa yanıtta eski hâli döner
-      runValidators: true, // yoksa enum, min/max gibi kurallar güncellemede çalışmaz
-    });
-    if (!event) return notFound(res);
+    // set + save: setter'lar (trim, tarih) ve şema kuralları (enum, min/max) çalışır;
+    // yanıtta kaydın güncel hâli döner.
+    event.set(body);
+    await event.save();
     res.status(200).json(event);
   } catch (err) {
     if (!sendInvalidData(err, res)) next(err);
   }
 };
 
-// DELETE /events/:id - silindi: 204, gövde yok; olmayan ya da zaten silinmiş id → 404
+// DELETE /events/:id - sadece sahibi; silindi: 204, gövde yok
+// Olmayan ya da zaten silinmiş id → 404; başkasının etkinliği → 403.
 export const deleteEvent = async (req, res, next) => {
   try {
     if (!mongoose.isObjectIdOrHexString(req.params.id)) return notFound(res);
 
-    const event = await Event.findByIdAndDelete(req.params.id);
+    const event = await Event.findById(req.params.id);
     if (!event) return notFound(res); // ikinci silme de buraya düşer
+    if (!isOwner(event, req.user.id)) return forbidden(res);
+
+    await event.deleteOne();
     res.status(204).end(); // 204'ün gövdesi olmaz: res.json() yazılmaz
   } catch (err) {
     next(err);
