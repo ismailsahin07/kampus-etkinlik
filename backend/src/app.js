@@ -1,5 +1,6 @@
 // Express uygulaması: middleware'ler, route'lar ve hata yakalayıcı.
 // Dinlemeye başlamak server.js'in işi; böylece uygulama tek başına da kullanılabilir.
+import cors from "cors";
 import express from "express";
 
 import requestLogger from "./middleware/request-logger.js";
@@ -10,6 +11,11 @@ import eventsRouter from "./routes/event-routes.js";
 const app = express();
 
 app.use(requestLogger);
+// Tarayıcı, başka adresteki bir sitenin API'ye istek atmasını engeller (CORS).
+// Sadece kendi frontend'imize izin veriyoruz; başka sitelerden gelen isteklere
+// Access-Control-Allow-Origin başlığı dönmez, tarayıcı yanıtı göstermez.
+// Postman tarayıcı değildir, CORS'a takılmaz.
+app.use(cors({ origin: process.env.CORS_ORIGIN }));
 app.use(express.json());
 
 app.use("/health", healthRouter);
