@@ -1,7 +1,5 @@
 // Saf doğrulama fonksiyonları: değerleri alır, hata mesajlarını döndürür.
-// Boş nesne = form geçerli.
-import type { CampusEvent } from "../types/campus-event";
-import { slugify } from "./slugify";
+// Boş nesne = form geçerli. Asıl kural backend'de; bunlar kullanıcıyı istek atmadan uyarır.
 
 export type Errors<K extends string> = Partial<Record<K, string>>;
 
@@ -38,24 +36,18 @@ export function emailError(email: string): string | undefined {
   return undefined;
 }
 
-export function validateEvent(
-  v: EventFormValues,
-  events: CampusEvent[],
-  currentId?: string,
-): Errors<keyof EventFormValues> {
+/** values'taki tarih tarih kutusu biçiminde ("YYYY-AA-GG"); API'ye giderken çevrilir. */
+export function validateEvent(v: EventFormValues, isNew: boolean): Errors<keyof EventFormValues> {
   const errors: Errors<keyof EventFormValues> = {};
   const title = v.title.trim();
 
   if (title.length < 3) errors.title = "Etkinlik adı en az 3 karakter olmalı.";
   else if (title.length > 80) errors.title = "Etkinlik adı en fazla 80 karakter olabilir.";
-  // Adres başlıktan üretildiği için iki etkinlik aynı adı taşıyamaz.
-  else if (events.some((e) => e.id !== currentId && slugify(e.title) === slugify(title)))
-    errors.title = "Bu adla bir etkinlik zaten var.";
 
   if (!v.category) errors.category = "Kategori seçin.";
   if (!v.date) errors.date = "Tarih zorunludur.";
   // Yeni etkinlik geçmişe eklenemez; eski etkinlikler yine düzenlenebilir.
-  else if (!currentId && v.date < today()) errors.date = "Tarih bugünden önce olamaz.";
+  else if (isNew && v.date < today()) errors.date = "Tarih bugünden önce olamaz.";
   if (!v.time) errors.time = "Saat zorunludur.";
   if (v.location.trim().length < 2) errors.location = "Yer zorunludur.";
 
