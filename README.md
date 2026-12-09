@@ -8,7 +8,11 @@ Bu proje, Web Tabanlı Programlama dersi kapsamında geliştirilen çok adımlı
 
 **Canlı site (React sürümü):** https://ismailharunsahin-frontend.vercel.app/
 
-> Sprint 4 ve sonrası `frontend/` klasöründe (React + TypeScript + Vite). Güncel ayrıntılar: [frontend/README.md](frontend/README.md) — 10 route, Context API, ekle/güncelle/sil, form doğrulama.
+> Sprint 4 ve sonrası `frontend/` klasöründe (React + TypeScript + Vite), Sprint 7 ve sonrası `backend/` klasöründe (Express + MongoDB). Sprint 11'den beri frontend veriyi backend'den alıyor: kayıt, giriş, etkinlik ekleme/düzenleme/silme arayüzden yapılır. Ayrıntılar: [frontend/README.md](frontend/README.md), [backend/README.md](backend/README.md).
+>
+> Yerelde çalıştırmak için iki terminal: `backend`'de `npm run dev` (port 3000), `frontend`'de `npm run dev` (port 5173). İkisinde de `.env.example`'dan `.env` oluşturulmalı.
+>
+> Canlı site henüz Sprint 6 sürümü (veriler tarayıcıda); API'ye bağlı sürüm Sprint 12'de yayınlanacak.
 
 ---
 
@@ -21,9 +25,9 @@ kampus-etkinlik/
 ├── backend/                  # Sprint 7–10: Express REST API + MongoDB, tam CRUD, kayıt/giriş/JWT
 │   ├── README.md             # Kurulum, şema, REST ve auth sözleşmesi
 │   ├── package.json          # "type": "module"; npm run dev / start / seed
-│   ├── .env.example          # PORT, MONGODB_URI, MONGODB_DB, JWT_SECRET, JWT_EXPIRES_IN
+│   ├── .env.example          # PORT, MONGODB_URI, MONGODB_DB, JWT_SECRET, JWT_EXPIRES_IN, CORS_ORIGIN
 │   ├── src/
-│   │   ├── app.js            # Express uygulaması: middleware, route'lar, hata yakalayıcı
+│   │   ├── app.js            # Express uygulaması: CORS (CORS_ORIGIN), middleware, route'lar, hata yakalayıcı
 │   │   ├── server.js         # JWT_SECRET yoksa durur; önce MongoDB'ye bağlanır, sonra dinler
 │   │   ├── seed.js           # npm run seed: seed kullanıcısı + ona ait 6 etkinlik
 │   │   ├── config/db.js      # MongoDB bağlantı modülü
@@ -41,8 +45,9 @@ kampus-etkinlik/
 │       ├── kampus-api.json   # Sprint 10 Postman koleksiyonu (30 istek, testli)
 │       ├── run-results-sprint10.json  # Newman sonucu: 30 istek, 92 test, 0 hata
 │       └── run-results.json  # Sprint 9 Newman sonucu: 18 istek, 45 test, 0 hata
-├── frontend/                 # Sprint 4–6: React + TypeScript + Vite (canlı sürüm)
-│   ├── README.md             # React sürümünün ayrıntılı açıklaması
+├── frontend/                 # Sprint 4–11: React + TypeScript + Vite; Sprint 11'den beri veriler API'den (Axios)
+│   ├── README.md             # Frontend'in ayrıntılı açıklaması (API katmanı, oturum, sahiplik)
+│   ├── .env.example          # VITE_API_BASE_URL (.env repoya girmez)
 │   ├── vercel.json           # SPA yönlendirmesi (/admin gibi adresler yenilenince 404 vermez)
 │   ├── index.html
 │   ├── package.json
@@ -51,41 +56,44 @@ kampus-etkinlik/
 │   │   └── favicon.svg
 │   └── src/
 │       ├── main.tsx          # BrowserRouter + AuthProvider + EventsProvider
-│       ├── App.tsx           # 10 route tanımı
+│       ├── App.tsx           # 10 route; yönetim/ekle/düzenle ProtectedRoute ile
 │       ├── App.css           # Ortak stil dosyası
 │       ├── index.css
+│       ├── vite-env.d.ts     # import.meta.env tipi
+│       ├── api/
+│       │   ├── client.ts           # Ortak Axios istemcisi: baseURL .env'den, Bearer token interceptor'ı, hata mesajları
+│       │   ├── event-service.ts    # getEvents (search/category), getUpcomingEvents, getEventById, create/update/delete
+│       │   └── auth-service.ts     # register, login, getCurrentUser (/auth/me)
+│       ├── hooks/
+│       │   └── use-request.ts      # Sayfanın kendi isteği: yükleniyor / hata / veri
 │       ├── pages/            # Her route için bir sayfa bileşeni
-│       │   ├── HomePage.tsx            # /                  Yaklaşan 2 etkinlik
-│       │   ├── EventsPage.tsx          # /events            Arama & kategori filtresi
-│       │   ├── EventDetailPage.tsx     # /events/:slug      Etkinlik detayı
-│       │   ├── AdminPage.tsx           # /admin             Yönetim tablosu (Düzenle / Sil)
+│       │   ├── HomePage.tsx            # /                  Yaklaşan 2 etkinlik (/events/upcoming)
+│       │   ├── EventsPage.tsx          # /events            Arama & kategori (API parametresi)
+│       │   ├── EventDetailPage.tsx     # /events/:id        Etkinlik detayı (GET /events/:id)
+│       │   ├── AdminPage.tsx           # /admin             Yönetim tablosu (Düzenle / Sil sadece sahibine)
 │       │   ├── AddEventPage.tsx        # /admin/new         Etkinlik ekleme
-│       │   ├── EditEventPage.tsx       # /admin/edit/:slug  Etkinlik güncelleme
+│       │   ├── EditEventPage.tsx       # /admin/edit/:id    Etkinlik güncelleme (sahibi değilse mesaj)
 │       │   ├── LoginPage.tsx           # /login             Giriş
 │       │   ├── RegisterPage.tsx        # /register          Kayıt
-│       │   ├── ForgotPasswordPage.tsx  # /forgot-password   Şifremi unuttum
+│       │   ├── ForgotPasswordPage.tsx  # /forgot-password   Şifremi unuttum (sadece arayüz)
 │       │   └── NotFoundPage.tsx        # *                  404
 │       ├── components/
-│       │   ├── layout/       # PageLayout, Header, Navigation, Footer
+│       │   ├── layout/       # PageLayout, Header, Navigation (oturuma göre menü), Footer
 │       │   ├── events/       # EventCard, EventList, EventFilter, EventDetail
-│       │   └── forms/        # EventForm (doğrulamalı), Field
+│       │   ├── forms/        # EventForm (doğrulamalı, gönderirken kilitli), Field
+│       │   ├── auth/         # ProtectedRoute (giriş yoksa /login)
+│       │   └── common/       # Status: Loading ("Yükleniyor…"), ErrorMessage
 │       ├── context/
 │       │   ├── events-context.ts   # EventsContext + useEvents()
-│       │   ├── EventsProvider.tsx  # Ekle / güncelle / sil, localStorage
+│       │   ├── EventsProvider.tsx  # Liste API'den; ekle / güncelle / sil önce API, sonra state
 │       │   ├── auth-context.ts     # AuthContext + useAuth()
-│       │   └── AuthProvider.tsx    # Kayıt / giriş / çıkış
-│       ├── data/
-│       │   ├── events.ts     # 6 örnek etkinlik
-│       │   └── categories.ts
+│       │   └── AuthProvider.tsx    # Giriş / çıkış, token localStorage'da, açılışta /auth/me
 │       ├── types/
-│       │   ├── campus-event.ts
-│       │   └── user.ts
+│       │   ├── campus-event.ts     # _id, owner; kategoriler
+│       │   └── user.ts             # _id, name, email
 │       └── utils/
-│           ├── filter-events.ts  # Arama ve kategori filtresi
-│           ├── format-date.ts
-│           ├── slugify.ts        # Başlıktan adres üretimi
-│           ├── storage.ts        # localStorage okuma/yazma
-│           └── validation.ts     # Form doğrulama kuralları
+│           ├── format-date.ts      # GG-AA-YYYY ↔ YYYY-AA-GG dönüştürücüler
+│           └── validation.ts       # Form doğrulama kuralları
 ├── sprint1/                  # Temel HTML5 iskeleti ve semantik sayfalar
 │   ├── index.html
 │   ├── etkinlikler.html

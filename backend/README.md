@@ -2,6 +2,8 @@
 
 Express.js + MongoDB (Mongoose) ile yazılmış REST API. Sprint 9 ile **tam CRUD**: etkinlikler listelenir, aranır, filtrelenir, eklenir, güncellenir (PATCH) ve silinir (DELETE); yaklaşan etkinlikler ayrı listelenir. Kayıtlar MongoDB'de tutulduğu için sunucu yeniden başlasa da kalır.
 
+Sprint 11 ile **frontend bağlandı**: `frontend/` artık bu API'yi Axios ile kullanıyor. Backend'deki tek değişiklik CORS: tarayıcıdan yalnızca `CORS_ORIGIN` adresi (frontend) istek atabilir.
+
 Sprint 10 ile **kayıt, giriş ve JWT**: kullanıcılar kayıt olur (parola bcrypt hash'i olarak saklanır), giriş yapıp token alır. Etkinlik eklemek, güncellemek ve silmek token ister; her etkinliğin bir **sahibi** (`owner`) vardır ve sadece sahibi değiştirip silebilir. Listeleme ve okuma herkese açık kalır.
 
 ## Kurulum
@@ -32,6 +34,7 @@ Server 3000 portunda çalışıyor
 | `MONGODB_DB` | Hayır | Veritabanı adı (varsayılan `kampus-etkinlik`) |
 | `JWT_SECRET` | Evet | Token'ları imzalayan uzun, rastgele değer |
 | `JWT_EXPIRES_IN` | Evet | Token ömrü, ör. `1h` |
+| `CORS_ORIGIN` | Evet | Tarayıcıdan istek atabilecek tek adres (frontend), ör. `http://localhost:5173` — sonunda `/` yok |
 
 `JWT_SECRET` üretmek için:
 
@@ -40,11 +43,25 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
 - `.env` git'e gönderilmez (`.gitignore`) ve git geçmişinde de yoktur (`git log --all -- .env` boş); örneği `.env.example`'da.
-- Kodda **yedek secret yok**: `JWT_SECRET` ya da `JWT_EXPIRES_IN` eksikse `server.js` veritabanına bile bağlanmadan durur:
+- Kodda **yedek secret yok**: `JWT_SECRET`, `JWT_EXPIRES_IN` ya da `CORS_ORIGIN` eksikse `server.js` veritabanına bile bağlanmadan durur:
 
 ```
 .env'de eksik: JWT_SECRET (örnek için .env.example)
 ```
+
+### CORS
+
+Tarayıcı, bir sitenin başka bir adresteki API'ye istek atmasını varsayılan olarak engeller. `src/app.js`:
+
+```js
+app.use(cors({ origin: process.env.CORS_ORIGIN }));
+```
+
+- Yanıtlara `Access-Control-Allow-Origin: http://localhost:5173` eklenir; tarayıcı yanıtı sadece bu adresten açılan sayfaya gösterir. Başka bir adresten (ör. `http://localhost:5174`) gelen istek konsolda *"blocked by CORS policy"* ile engellenir.
+- Adres harfi harfine eşleşmeli: protokol + alan adı + port. `localhost` ile `127.0.0.1` farklı adreslerdir; sonda `/` olmaz.
+- `CORS_ORIGIN` yoksa sunucu açılmaz: `cors`'a `origin` verilmezse **her siteye** izin verir (`*`); bu yüzden boş bırakılamaz.
+- Token'lı istekler (`Authorization` başlığı) önce `OPTIONS` ön kontrolü (preflight) yapar; `cors` buna 204 ile cevap verir.
+- Postman tarayıcı değildir, CORS'a takılmaz: "Postman'de çalışıyor, tarayıcıda çalışmıyor" çoğu zaman CORS'tur.
 
 ## REST Sözleşmesi
 
@@ -325,7 +342,7 @@ Newman yüklü değilse: `npm i -g newman` (hangi klasörde çalıştırıldığ
 ```
 backend/
 ├── src/
-│   ├── app.js                       # Express uygulaması: middleware, route'lar, hata yakalayıcı
+│   ├── app.js                       # Express uygulaması: CORS, middleware, route'lar, hata yakalayıcı
 │   ├── server.js                    # Giriş noktası: JWT_SECRET yoksa durur; önce MongoDB, sonra dinleme
 │   ├── seed.js                      # npm run seed: seed kullanıcısı + ona ait 6 etkinlik
 │   ├── config/
@@ -353,7 +370,7 @@ backend/
 │   ├── kampus-api.json              # Sprint 10 Postman koleksiyonu (30 istek, testli)
 │   ├── run-results-sprint10.json    # Newman sonucu (30 istek, 92 test, 0 hata)
 │   └── run-results.json             # Sprint 9 Newman sonucu (18 istek, 45 test, 0 hata)
-├── .env.example                     # PORT, MONGODB_URI, MONGODB_DB, JWT_SECRET, JWT_EXPIRES_IN
+├── .env.example                     # PORT, MONGODB_URI, MONGODB_DB, JWT_SECRET, JWT_EXPIRES_IN, CORS_ORIGIN
 ├── .gitignore                       # node_modules, .env
 ├── package.json                     # "type": "module"; npm run dev / start / seed
 └── README.md
