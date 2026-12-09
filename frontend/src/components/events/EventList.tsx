@@ -15,8 +15,8 @@ function EventList({ events, emptyText = "Etkinlik bulunamadı." }: EventListPro
   return (
     <div className="etkinlik-listesi">
       {events.map((event) => (
-        // key index değil id: filtre değişince sıra değişse de kart aynı kalır.
-        <EventCard key={event.id} event={event} />
+        // key index değil _id: filtre değişince sıra değişse de kart aynı kalır.
+        <EventCard key={event._id} event={event} />
       ))}
     </div>
   );

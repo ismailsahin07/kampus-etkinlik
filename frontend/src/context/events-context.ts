@@ -1,14 +1,15 @@
-// Etkinlik verisinin tek kaynağı. Ekle/güncelle/sil burada yapılır;
-// değişiklik bu Context'i kullanan bütün sayfalara aynı anda yansır.
+// Etkinlik listesinin tek kaynağı: API'den bir kez yüklenir, ekle/güncelle/sil önce
+// API'ye gider, sonra bu listeye yansır. Context'i kullanan bütün sayfalar aynı anda güncellenir.
 import { createContext, useContext } from "react";
 import type { CampusEvent, CampusEventInput } from "../types/campus-event";
 
 export interface EventsContextValue {
   events: CampusEvent[];
-  addEvent: (input: CampusEventInput) => CampusEvent;
-  updateEvent: (id: string, input: CampusEventInput) => CampusEvent;
-  deleteEvent: (id: string) => void;
-  findBySlug: (slug: string) => CampusEvent | undefined;
+  loading: boolean; // ilk liste henüz gelmedi
+  error: string; // liste alınamadıysa kullanıcıya gösterilecek mesaj; yoksa ""
+  addEvent: (input: CampusEventInput) => Promise<CampusEvent>;
+  updateEvent: (id: string, input: CampusEventInput) => Promise<CampusEvent>;
+  deleteEvent: (id: string) => Promise<void>;
 }
 
 export const EventsContext = createContext<EventsContextValue | null>(null);

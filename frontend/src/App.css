@@ -780,3 +780,70 @@ nav button:focus {
     width: 100%;
   }
 }
+
+/* =====================================================
+   Sprint 11 eklemeleri (API: yükleniyor / hata, oturum menüsü)
+   ===================================================== */
+
+/* "Yükleniyor…" ve hata yazısı: veri gösteren her sayfada */
+.durum {
+  margin: 1rem 0;
+  max-width: 520px;
+  font-size: 0.95rem;
+}
+
+.durum-yukleniyor {
+  color: #555;
+  font-style: italic;
+}
+
+.durum-hata {
+  background-color: #fdf2f2;
+  border: 1.5px solid #e74c3c;
+  color: #c0392b;
+  padding: 0.75rem 1rem;
+  border-radius: var(--kose);
+  font-weight: 500;
+}
+
+.hata-kutusu .durum-hata {
+  margin-inline: auto;
+}
+
+/* Menünün sağı: giriş yapılmamışsa Giriş + Kayıt, yapılmışsa ad + Çıkış */
+.nav-oturum {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.nav-kullanici {
+  color: #fff;
+  font-weight: bold;
+  font-size: 0.95rem;
+  padding: 0.4rem 0.75rem;
+}
+
+/* İstek sürerken kilitli düğmeler */
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Yönetim tablosunda başkasının etkinliği: düğme yok */
+.baskasinin {
+  color: #777;
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+@media (max-width: 480px) {
+  .nav-oturum {
+    margin-left: 0;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+}

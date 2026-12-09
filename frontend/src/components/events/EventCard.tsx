@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import type { CampusEvent } from "../../types/campus-event";
 import { formatDate } from "../../utils/format-date";
-import { slugify } from "../../utils/slugify";
 
 interface EventCardProps {
   event: CampusEvent;
@@ -19,7 +18,7 @@ function EventCard({ event }: EventCardProps) {
         {event.category} &middot; Kontenjan: {event.capacity} kişi
       </p>
       <p>{event.description}</p>
-      <Link to={`/events/${slugify(event.title)}`}>Detayları Gör →</Link>
+      <Link to={`/events/${event._id}`}>Detayları Gör →</Link>
     </article>
   );
 }

@@ -1,18 +1,26 @@
 import { Link } from "react-router";
-import { useEvents } from "../context/events-context";
+import { getUpcomingEvents } from "../api/event-service";
+import { useRequest } from "../hooks/use-request";
 import PageLayout, { SITE_NAME } from "../components/layout/PageLayout";
 import EventList from "../components/events/EventList";
+import { ErrorMessage, Loading } from "../components/common/Status";
 
+// Yaklaşanları sıralamak backend'in işi: GET /events/upcoming bugün ve sonrasını,
+// en yakın önce verir. Ana sayfada ilk 2'si gösterilir.
 function HomePage() {
-  const { events } = useEvents();
-  // Liste Context'ten geldiği için eklenen/silinen etkinlik burada da hemen görünür.
-  const upcoming = [...events].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2);
+  const { data, loading, error } = useRequest("upcoming", getUpcomingEvents);
 
   return (
     <PageLayout title={SITE_NAME} text="Kampüsteki etkinlikleri keşfet, takip et ve katıl.">
       <section className="yaklasan-etkinlikler">
         <h2>Yaklaşan Etkinlikler</h2>
-        <EventList events={upcoming} emptyText="Henüz etkinlik eklenmemiş." />
+        {loading ? (
+          <Loading />
+        ) : error ? (
+          <ErrorMessage message={error} />
+        ) : (
+          <EventList events={(data ?? []).slice(0, 2)} emptyText="Henüz yaklaşan etkinlik yok." />
+        )}
         <Link className="btn-geri" to="/events">
           Tüm etkinlikleri gör
         </Link>

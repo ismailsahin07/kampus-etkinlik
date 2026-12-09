@@ -1,14 +1,14 @@
 import { useSearchParams } from "react-router";
-import type { Category } from "../types/campus-event";
-import { categories } from "../data/categories";
+import { categories, type Category } from "../types/campus-event";
+import { getEvents } from "../api/event-service";
 import { useEvents } from "../context/events-context";
-import { filterByCategory, searchEvents } from "../utils/filter-events";
+import { useRequest } from "../hooks/use-request";
 import PageLayout from "../components/layout/PageLayout";
 import EventFilter from "../components/events/EventFilter";
 import EventList from "../components/events/EventList";
+import { ErrorMessage, Loading } from "../components/common/Status";
 
 function EventsPage() {
-  const { events } = useEvents();
   // Arama ve kategori adreste durur (?q=robot&kategori=Atölye):
   // detaydan geri gelince ya da sayfa yenilenince filtre kaybolmaz.
   const [params, setParams] = useSearchParams();
@@ -28,19 +28,37 @@ function EventsPage() {
     );
   }
 
-  // Filtreli liste state değil: her çizimde Context'teki listeden hesaplanır.
-  const filtered = filterByCategory(searchEvents(events, searchText), category);
+  // Süzmeyi backend yapar: filtre varsa GET /events?search=…&category=… atılır
+  // (aramada yazma bitince, 300 ms sonra). Filtre yoksa Context'teki tam liste kullanılır;
+  // eklenen/silinen etkinlik orada zaten güncel.
+  const all = useEvents();
+  const filtering = searchText.trim() !== "" || category !== "";
+  const filtered = useRequest(
+    filtering ? `${searchText.trim()}|${category}` : null,
+    () => getEvents({ search: searchText, category }),
+    300,
+  );
+  const { loading, error } = filtering ? filtered : all;
+  const list = (filtering ? filtered.data : all.events) ?? [];
 
   return (
-    <PageLayout title="Tüm Etkinlikler" text="Ekim ve Kasım aylarında kampüste düzenlenen etkinlikler.">
+    <PageLayout title="Tüm Etkinlikler" text="Kampüste düzenlenen bütün etkinlikler.">
       <EventFilter searchText={searchText} category={category} categories={categories}
         onSearchChange={(t) => update("q", t)} onCategoryChange={(c) => update("kategori", c)} />
-      <p id="sonuc">
-        {filtered.length === 0
-          ? "Etkinlik bulunamadı."
-          : `${filtered.length} etkinlik listeleniyor.`}
-      </p>
-      <EventList events={filtered} emptyText="Aramanıza uygun etkinlik bulunamadı." />
+      {/* Sıra: yükleniyor → hata → boş → kartlar */}
+      {loading ? (
+        <Loading />
+      ) : error ? (
+        <ErrorMessage message={error} />
+      ) : (
+        <>
+          {list.length > 0 && <p id="sonuc">{list.length} etkinlik listeleniyor.</p>}
+          <EventList
+            events={list}
+            emptyText={filtering ? "Aramanıza uygun etkinlik bulunamadı." : "Henüz etkinlik yok."}
+          />
+        </>
+      )}
     </PageLayout>
   );
 }
