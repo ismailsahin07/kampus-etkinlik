@@ -1,14 +1,14 @@
 import { Link } from "react-router";
 import type { CampusEvent } from "../../types/campus-event";
-import { formatDate } from "../../utils/format-date";
-import { slugify } from "../../utils/slugify";
+import { apiDateToInput, formatDate } from "../../utils/format-date";
 
 interface EventDetailProps {
   event: CampusEvent;
+  canEdit: boolean; // giriş yapan kullanıcı etkinliğin sahibi mi?
 }
 
 // Etkinliği bulmak sayfanın işi; bileşen hazır etkinliği alır ve gösterir.
-function EventDetail({ event }: EventDetailProps) {
+function EventDetail({ event, canEdit }: EventDetailProps) {
   return (
     <article className="etkinlik-detay">
       <div className="detay-layout">
@@ -23,7 +23,7 @@ function EventDetail({ event }: EventDetailProps) {
           <dl className="detay-bilgi">
             <dt>Tarih</dt>
             <dd>
-              <time dateTime={`${event.date}T${event.time}`}>
+              <time dateTime={`${apiDateToInput(event.date)}T${event.time}`}>
                 {formatDate(event.date)}, {event.time}
               </time>
             </dd>
@@ -44,9 +44,12 @@ function EventDetail({ event }: EventDetailProps) {
         <Link className="btn-geri" to="/events">
           ← Listeye dön
         </Link>
-        <Link className="btn-guncelle" to={`/admin/edit/${slugify(event.title)}`}>
-          Bu etkinliği güncelle
-        </Link>
+        {/* Sadece sahibine görünür. Gizlemek güvenlik değildir: asıl kontrol backend'de (403). */}
+        {canEdit && (
+          <Link className="btn-guncelle" to={`/admin/edit/${event._id}`}>
+            Bu etkinliği güncelle
+          </Link>
+        )}
       </div>
     </article>
   );
