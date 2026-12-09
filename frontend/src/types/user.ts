@@ -1,6 +1,12 @@
-// Kayıt olan kullanıcı. Sunucu olmadığı için tarayıcıda (localStorage) tutulur.
+// Giriş yapan kullanıcı: backend'in döndürdüğüyle aynı (parola ya da hash yok).
 export interface User {
+  _id: string;
   name: string;
   email: string;
-  password: string;
+}
+
+// POST /auth/login yanıtı
+export interface LoginResponse {
+  token: string;
+  user: User;
 }
