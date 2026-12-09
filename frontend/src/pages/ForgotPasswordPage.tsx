@@ -1,22 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { useAuth } from "../context/auth-context";
 import { hasErrors, invalidProps, validateForgot } from "../utils/validation";
 import PageLayout from "../components/layout/PageLayout";
 import Field from "../components/forms/Field";
 
+// Backend'de şifre sıfırlama yok: sayfa sadece arayüz. Kayıtlı olup olmadığı söylenmez
+// (giriş formundaki gibi, kimin kayıtlı olduğu anlaşılmasın).
 function ForgotPasswordPage() {
-  const { isRegistered } = useAuth();
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [sentTo, setSentTo] = useState("");
 
-  function check(value: string) {
-    const errors = validateForgot(value);
-    if (!errors.email && !isRegistered(value)) errors.email = "Bu e-posta ile kayıtlı hesap yok.";
-    return errors;
-  }
-  const errors = submitted ? check(email) : {};
+  const errors = submitted ? validateForgot(email) : {};
 
   return (
     <PageLayout title="Şifremi Unuttum">
@@ -28,20 +23,19 @@ function ForgotPasswordPage() {
         onSubmit={(e) => {
           e.preventDefault();
           setSubmitted(true);
-          if (hasErrors(check(email))) return;
-          // Sunucu yok: gerçek e-posta gitmez, sadece onay mesajı gösterilir.
+          if (hasErrors(validateForgot(email))) return;
           setSentTo(email.trim());
         }}
       >
-        <Field id="eposta" label="E-posta" error={errors.email}>
-          <input type="email" id="eposta" autoComplete="email" value={email}
+        <Field id="email" label="E-posta" error={errors.email}>
+          <input type="email" id="email" name="email" autoComplete="email" value={email}
             onChange={(e) => { setEmail(e.target.value); setSentTo(""); }}
-            {...invalidProps("eposta", errors.email)} />
+            {...invalidProps("email", errors.email)} />
         </Field>
 
         {sentTo && (
           <p id="form-message" className="basarili" role="status">
-            Şifre yenileme bağlantısı {sentTo} adresine gönderildi.
+            {sentTo} ile kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderilecek.
           </p>
         )}
 

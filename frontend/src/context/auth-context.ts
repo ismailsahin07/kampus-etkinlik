@@ -1,13 +1,13 @@
-// Oturum bilgisi: kim giriş yaptı, kayıt/giriş/çıkış fonksiyonları.
+// Oturum bilgisi: kim giriş yaptı? EventsContext etkinlikleri nasıl paylaşıyorsa,
+// AuthContext de kullanıcıyı öyle paylaşır.
 import { createContext, useContext } from "react";
 import type { User } from "../types/user";
 
 export interface AuthContextValue {
-  user: User | null;
-  register: (user: User) => boolean; // e-posta kayıtlıysa false
-  login: (email: string, password: string) => boolean;
+  user: User | null; // giriş yapan kullanıcı ya da null
+  loading: boolean; // açılışta token /auth/me ile kontrol ediliyor mu?
+  login: (email: string, password: string) => Promise<User>; // hatalıysa hata fırlatır (401)
   logout: () => void;
-  isRegistered: (email: string) => boolean;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
